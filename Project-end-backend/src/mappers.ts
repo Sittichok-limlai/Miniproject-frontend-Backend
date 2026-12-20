@@ -181,6 +181,7 @@ export const mapNotice = (n: Row) => ({
   sentAt: thaiDateTime(n.sent_at) ?? '',
   readCount: Number(n.read_count),
   totalRecipients: n.total_recipients,
+  ...(n.is_read !== undefined ? { isRead: !!Number(n.is_read) } : {}),
 });
 
 export const CONV_SELECT = `

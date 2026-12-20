@@ -18,6 +18,7 @@ import residentRoutes from './routes/residents';
 import roomRoutes from './routes/rooms';
 import settingsRoutes from './routes/settings';
 import uploadRoutes from './routes/uploads';
+import userRoutes from './routes/users';
 
 const app = express();
 app.disable('x-powered-by');
@@ -44,6 +45,7 @@ app.use('/api/notices', noticeRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/uploads', uploadRoutes);
+app.use('/api/users', userRoutes);
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'ไม่พบ API เส้นทางนี้' });

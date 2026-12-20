@@ -14,6 +14,18 @@ const REPAIR_TICKET_EXTRA_COLUMNS: { name: string; definition: string }[] = [
   { name: 'incomplete_reason', definition: 'VARCHAR(100) NULL AFTER repair_result' },
 ];
 
+const ADMIN_EXTRA_COLUMNS: { name: string; definition: string }[] = [
+  { name: 'role', definition: "ENUM('admin','superadmin') NOT NULL DEFAULT 'admin' AFTER display_name" },
+  { name: 'phone', definition: "VARCHAR(30) NOT NULL DEFAULT ''" },
+  { name: 'email', definition: "VARCHAR(150) NOT NULL DEFAULT ''" },
+  { name: 'account_status', definition: "ENUM('active','inactive') NOT NULL DEFAULT 'active'" },
+];
+
+// account_status = ระงับ/เปิดใช้งานบัญชี (คนละเรื่องกับ is_active ที่แปลว่า "ยังพักอยู่")
+const RESIDENT_EXTRA_COLUMNS: { name: string; definition: string }[] = [
+  { name: 'account_status', definition: "ENUM('active','inactive') NOT NULL DEFAULT 'active'" },
+];
+
 /** เพิ่มตารางและคอลัมน์ใหม่ให้ฐานข้อมูลเดิมโดยไม่ลบข้อมูลที่มีอยู่ */
 export async function ensureSchema(): Promise<void> {
   await run(`
@@ -64,15 +76,25 @@ export async function ensureSchema(): Promise<void> {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
 
-  const existingRows = await query(
-    `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'repair_tickets'`,
-    [config.db.database],
-  );
-  const existingCols = new Set(existingRows.map((r) => String(r.COLUMN_NAME)));
+  await addMissingColumns('repair_tickets', REPAIR_TICKET_EXTRA_COLUMNS);
+  await addMissingColumns('admins', ADMIN_EXTRA_COLUMNS);
+  await addMissingColumns('residents', RESIDENT_EXTRA_COLUMNS);
 
-  for (const col of REPAIR_TICKET_EXTRA_COLUMNS) {
-    if (!existingCols.has(col.name)) {
-      await run(`ALTER TABLE repair_tickets ADD COLUMN ${col.name} ${col.definition}`);
-    }
+  // ต้องมี superadmin อย่างน้อย 1 คน: ถ้ายังไม่มี ให้แอดมินคนแรกเป็น superadmin
+  const sup = await query("SELECT COUNT(*) AS c FROM admins WHERE role = 'superadmin'");
+  if (Number(sup[0].c) === 0) {
+    const first = await query('SELECT MIN(id) AS id FROM admins');
+    if (first[0]?.id) await run("UPDATE admins SET role = 'superadmin' WHERE id = ?", [first[0].id]);
+  }
+}
+
+async function addMissingColumns(table: string, cols: { name: string; definition: string }[]): Promise<void> {
+  const rows = await query(
+    'SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
+    [config.db.database, table],
+  );
+  const existing = new Set(rows.map((r) => String(r.COLUMN_NAME)));
+  for (const col of cols) {
+    if (!existing.has(col.name)) await run(`ALTER TABLE ${table} ADD COLUMN ${col.name} ${col.definition}`);
   }
 }

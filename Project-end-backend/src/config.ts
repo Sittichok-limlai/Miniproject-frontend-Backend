@@ -12,6 +12,11 @@ export const config = {
   port: Number((process.env.PORT ?? '4000').trim()),
   jwtSecret,
   corsOrigins: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()),
+  rateLimit: {
+    login: Number((process.env.RATE_LOGIN_LIMIT ?? '30').trim()),
+    resetVerify: Number((process.env.RATE_RESET_VERIFY_LIMIT ?? '5').trim()),
+    resetSubmit: Number((process.env.RATE_RESET_SUBMIT_LIMIT ?? '10').trim()),
+  },
   uploadDir: path.resolve((process.env.UPLOAD_DIR ?? 'uploads').trim()),
   db: {
     host: (process.env.DB_HOST ?? '127.0.0.1').trim(),

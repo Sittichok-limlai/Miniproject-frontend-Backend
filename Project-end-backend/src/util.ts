@@ -50,3 +50,6 @@ export function shortTime(s: string): string {
 
 export const dateOnly = (s?: string | null): string => (s ? String(s).slice(0, 10) : '');
 export const todayISO = (): string => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+
+/** เบอร์โทร: ตัด - ช่องว่าง และวงเล็บ ออก เหลือแต่ตัวเลข */
+export const normalizePhone = (s: string): string => s.replace(/[-\s()]/g, '');
