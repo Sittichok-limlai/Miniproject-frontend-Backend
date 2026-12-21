@@ -19,6 +19,7 @@ router.use(requireAuth('resident'));
 router.use(async (req: Request, res: Response, next: NextFunction) => {
   const me = await one(`${RESIDENT_SELECT} WHERE res.id = ? AND res.is_active = 1`, [req.user!.id]);
   if (!me) throw new HttpError(401, 'บัญชีนี้ไม่ได้ใช้งานแล้ว');
+  if (me.account_status !== 'active') throw new HttpError(403, 'บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อเจ้าหน้าที่หอพัก');
   res.locals.me = me;
   next();
 });
@@ -91,19 +92,29 @@ router.get('/parcels', async (_req, res) => {
 });
 
 // ---------- ประกาศ ----------
+/** ประกาศที่ส่งถึงผู้พักคนนี้ พร้อมสถานะ isRead (อ่านแล้วหรือยัง) */
 router.get('/notices', async (_req, res) => {
   const rows = await query(
-    `${NOTICE_SELECT}
+    `SELECT n.*, (SELECT COUNT(*) FROM notice_reads x WHERE x.notice_id = n.id) AS read_count,
+            (nr.resident_id IS NOT NULL) AS is_read
+     FROM notices n
+     LEFT JOIN notice_reads nr ON nr.notice_id = n.id AND nr.resident_id = ?
      WHERE n.target IN ('ทั้งหมด', 'ชั้น 1-4') OR (n.target = 'เฉพาะห้อง' AND n.target_room_id = ?)
      ORDER BY n.sent_at DESC, n.id DESC`,
-    [me(res).room_id ?? 0],
+    [me(res).id, me(res).room_id ?? 0],
   );
   res.json(rows.map(mapNotice));
 });
 
+/** ตั้งว่าอ่านแล้ว: ทำได้เฉพาะประกาศที่ส่งถึงผู้พักคนนี้จริงเท่านั้น */
 router.post('/notices/:id/read', async (req, res) => {
-  await run('INSERT IGNORE INTO notice_reads (notice_id, resident_id) VALUES (?, ?)', [idParam(req.params.id), me(res).id])
-    .catch(() => { throw new HttpError(404, 'ไม่พบประกาศ'); });
+  const id = idParam(req.params.id);
+  const visible = await one(
+    `SELECT id FROM notices WHERE id = ?
+       AND (target IN ('ทั้งหมด', 'ชั้น 1-4') OR (target = 'เฉพาะห้อง' AND target_room_id = ?))`,
+    [id, me(res).room_id ?? 0]);
+  if (!visible) throw new HttpError(404, 'ไม่พบประกาศ');
+  await run('INSERT IGNORE INTO notice_reads (notice_id, resident_id) VALUES (?, ?)', [id, me(res).id]);
   res.json({ ok: true });
 });
 

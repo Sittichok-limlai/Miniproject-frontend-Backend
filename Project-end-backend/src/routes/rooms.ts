@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireAuth } from '../auth';
 import { one, query, run } from '../db';
 import { mapRoom, ROOM_SELECT } from '../mappers';
-import { moveIn, moveOut, moveInSchema } from '../services/residents';
+import { moveIn, moveInSchema, releaseRoom } from '../services/residents';
 import { HttpError, idParam, parse } from '../util';
 
 const router = Router();
@@ -92,10 +92,14 @@ router.post('/:id/assign', async (req, res) => {
   res.status(201).json(mapRoom(await getRoom(id)));
 });
 
-/** ผู้พักย้ายออก -> ห้องเป็น 'รอทำความสะอาด' */
+/**
+ * ทำให้ห้องว่าง (ผู้พักย้ายออกถ้ามี) ค่าเริ่มต้นสถานะห้อง = 'vacant' ตามที่หน้าห้องพักเรียกใช้
+ * ส่ง { "status": "cleaning" } ถ้าต้องการให้ห้องเป็น "รอทำความสะอาด" หลังย้ายออก
+ */
 router.post('/:id/vacate', async (req, res) => {
   const id = idParam(req.params.id);
-  await moveOut(id);
+  const { status } = parse(z.object({ status: z.enum(['vacant', 'cleaning']).optional() }), req.body ?? {});
+  await releaseRoom(id, status ?? 'vacant');
   res.json(mapRoom(await getRoom(id)));
 });
 

@@ -11,6 +11,10 @@ CREATE TABLE IF NOT EXISTS admins (
   username      VARCHAR(50)  NOT NULL UNIQUE,
   password_hash VARCHAR(100) NOT NULL,
   display_name  VARCHAR(100) NOT NULL,
+  role          ENUM('admin','superadmin') NOT NULL DEFAULT 'admin',
+  phone         VARCHAR(30)  NOT NULL DEFAULT '',
+  email         VARCHAR(150) NOT NULL DEFAULT '',
+  account_status ENUM('active','inactive') NOT NULL DEFAULT 'active',
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -42,6 +46,7 @@ CREATE TABLE IF NOT EXISTS residents (
   contract_end_date DATE NULL,
   emergency_contact VARCHAR(255) NOT NULL DEFAULT '',
   is_active         TINYINT(1) NOT NULL DEFAULT 1,
+  account_status    ENUM('active','inactive') NOT NULL DEFAULT 'active',
   created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_residents_room (room_id),
   CONSTRAINT fk_residents_room FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE SET NULL

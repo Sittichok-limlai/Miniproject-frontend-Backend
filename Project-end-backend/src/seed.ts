@@ -36,7 +36,7 @@ async function main() {
 
   // ----- แอดมิน -----
   const adminPw = process.env.SEED_ADMIN_PASSWORD || 'admin1234';
-  await run('INSERT INTO admins (username, password_hash, display_name) VALUES (?, ?, ?)',
+  await run("INSERT INTO admins (username, password_hash, display_name, role) VALUES (?, ?, ?, 'superadmin')",
     ['admin.niva', await bcrypt.hash(adminPw, 10), 'เจ้าหน้าที่หอพัก']);
 
   // ----- ห้อง 120 ห้อง (4 ชั้น x 30) -----

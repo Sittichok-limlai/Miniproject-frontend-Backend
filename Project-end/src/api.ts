@@ -213,12 +213,24 @@ export const me = {
   bookings: () => request<DormBooking[]>('GET', '/api/me/bookings', 'resident'),
   createBooking: (b: NewBookingInput) => request<DormBooking>('POST', '/api/me/bookings', 'resident', b),
   parcels: () => request<UserParcel[]>('GET', '/api/me/parcels', 'resident'),
-  notices: () => request<DormNotice[]>('GET', '/api/me/notices', 'resident'),
+  notices: () => request<DormNotice[]>('GET', '/api/me/notices', 'resident'), // แต่ละรายการมี isRead
+  /** ตั้งว่าอ่านประกาศแล้ว (เรียกตอนผู้ใช้เปิดอ่าน) ถ้าไม่เรียก isRead จะเป็น false ตลอด */
+  markNoticeRead: (id: string) => request<{ ok: true }>('POST', `/api/me/notices/${id}/read`, 'resident'),
   chat: () => request<{ conversation: ChatConversation; messages: ChatMessage[] }>('GET', '/api/me/chat', 'resident'),
   sendChat: (text: string, imageUrl?: string, category?: ChatMessage['category']) =>
     request<ChatMessage>('POST', '/api/me/chat/messages', 'resident', { text, imageUrl, category }),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<{ ok: true }>('POST', '/api/auth/change-password', 'resident', { currentPassword, newPassword }),
+};
+
+// ---------------- ลืมรหัสผ่าน (ไม่ต้องล็อกอิน) ----------------
+export const recovery = {
+  /** ขั้นที่ 1: ส่ง รหัสนักศึกษา + เลขห้อง + เบอร์โทร ถ้าตรงจะได้ resetToken (อายุ 10 นาที ใช้ได้ครั้งเดียว) ไม่ตรง = ApiError 404 */
+  verifyIdentity: (v: { studentId: string; roomNumber: string; phone: string }) =>
+    request<{ ok: true; resetToken: string }>('POST', '/api/auth/verify-reset-identity', undefined, v),
+  /** ขั้นที่ 2: ตั้งรหัสใหม่ (เก็บ resetToken ไว้ใน state ของหน้า ไม่ต้องเก็บลง localStorage) */
+  resetPassword: (resetToken: string, newPassword: string) =>
+    request<{ ok: true }>('POST', '/api/auth/reset-password', undefined, { resetToken, newPassword }),
 };
 
 /** อัปโหลดรูป (สลิป/รูปในแชท) คืน path เช่น "/uploads/xxxx.png" นำไปส่งต่อใน submitSlip/sendChat */
